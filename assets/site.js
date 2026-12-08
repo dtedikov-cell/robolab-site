@@ -38,52 +38,30 @@
     });
   }
 
-  // ---- application form: sends submissions by email via Web3Forms ----
-  // Ключ доступа выдаётся бесплатно на https://web3forms.com (вводите email,
-  // на который должны приходить заявки). Ключ не секретный, его можно хранить здесь.
-  var WEB3FORMS_ACCESS_KEY = "YOUR_ACCESS_KEY_HERE";
+  // ---- application form: opens the visitor's mail app with a ready letter ----
+  // Адрес, на который должны приходить заявки:
+  var APPLY_EMAIL = "YOUR_EMAIL_HERE";
 
   document.querySelectorAll("#apply form").forEach(function (f) {
     var fields = f.querySelectorAll("input, textarea");
     var names = ["name", "email", "message"];
     fields.forEach(function (el, i) { if (!el.name && names[i]) el.name = names[i]; });
-    var btn = f.querySelector('button[type="submit"]');
 
     f.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (!WEB3FORMS_ACCESS_KEY || WEB3FORMS_ACCESS_KEY.indexOf("YOUR_") === 0) {
+      if (!APPLY_EMAIL || APPLY_EMAIL.indexOf("YOUR_") === 0) {
         toast("Отправка заявок пока не настроена.");
         return;
       }
-      var data = {
-        access_key: WEB3FORMS_ACCESS_KEY,
-        subject: "Новая заявка с сайта ROBOLAB",
-        from_name: "Сайт ROBOLAB",
-        name: f.elements.name.value,
-        email: f.elements.email.value,
-        message: f.elements.message.value
-      };
-      if (btn) { btn.disabled = true; btn.style.opacity = ".6"; }
-      fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(data)
-      })
-        .then(function (r) { return r.json().catch(function () { return {}; }); })
-        .then(function (res) {
-          if (res && res.success) {
-            toast("Заявка отправлена! Мы свяжемся с вами в ближайшее время.");
-            f.reset();
-          } else {
-            toast("Не удалось отправить заявку. Попробуйте ещё раз позже.");
-          }
-        })
-        .catch(function () {
-          toast("Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.");
-        })
-        .then(function () {
-          if (btn) { btn.disabled = false; btn.style.opacity = ""; }
-        });
+      var name = f.elements.name.value.trim();
+      var email = f.elements.email.value.trim();
+      var message = f.elements.message.value.trim();
+      var subject = "Заявка в ROBOLAB от " + name;
+      var body = "Имя: " + name + "\nEmail: " + email + "\n\n" + (message || "(без сообщения)");
+      window.location.href = "mailto:" + APPLY_EMAIL +
+        "?subject=" + encodeURIComponent(subject) +
+        "&body=" + encodeURIComponent(body.replace(/\n/g, "\r\n"));
+      toast("Открываем почтовую программу — нажмите «Отправить» в письме. Если ничего не открылось, напишите нам на " + APPLY_EMAIL);
     });
   });
 
