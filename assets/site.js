@@ -91,4 +91,70 @@
   document.querySelectorAll('a[download][target="_blank"]').forEach(function (a) {
     a.removeAttribute("target");
   });
+
+  // ---- lightbox: click an image to view it enlarged ----
+  (function () {
+    var imgs = Array.prototype.filter.call(document.querySelectorAll("#root img"), function (img) {
+      return !img.closest("a, button");
+    });
+    if (!imgs.length) return;
+
+    var box = document.createElement("div");
+    box.className = "lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.innerHTML =
+      '<button type="button" class="lb-close" aria-label="Закрыть">&times;</button>' +
+      '<button type="button" class="lb-prev" aria-label="Предыдущее">&#8249;</button>' +
+      '<img alt="">' +
+      '<button type="button" class="lb-next" aria-label="Следующее">&#8250;</button>' +
+      '<div class="lb-count"></div>';
+    document.body.appendChild(box);
+    var big = box.querySelector("img");
+    var count = box.querySelector(".lb-count");
+    var current = 0;
+
+    function show(i) {
+      current = (i + imgs.length) % imgs.length;
+      var src = imgs[current];
+      big.src = src.currentSrc || src.src;
+      big.alt = src.alt || "";
+      count.textContent = imgs.length > 1 ? (current + 1) + " / " + imgs.length : "";
+    }
+    function open(i) {
+      show(i);
+      box.classList.add("open");
+      document.documentElement.style.overflow = "hidden";
+    }
+    function close() {
+      box.classList.remove("open");
+      document.documentElement.style.overflow = "";
+    }
+
+    if (imgs.length < 2) box.classList.add("single");
+    imgs.forEach(function (img, i) {
+      img.classList.add("zoomable");
+      img.addEventListener("click", function (e) { e.preventDefault(); open(i); });
+    });
+    box.querySelector(".lb-close").addEventListener("click", close);
+    box.querySelector(".lb-prev").addEventListener("click", function (e) { e.stopPropagation(); show(current - 1); });
+    box.querySelector(".lb-next").addEventListener("click", function (e) { e.stopPropagation(); show(current + 1); });
+    box.addEventListener("click", function (e) { if (e.target === box) close(); });
+    big.addEventListener("click", close);
+    document.addEventListener("keydown", function (e) {
+      if (!box.classList.contains("open")) return;
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowLeft") show(current - 1);
+      else if (e.key === "ArrowRight") show(current + 1);
+    });
+    // swipe on phones
+    var sx = null;
+    box.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener("touchend", function (e) {
+      if (sx === null) return;
+      var dx = e.changedTouches[0].clientX - sx;
+      sx = null;
+      if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+    });
+  })();
 })();
